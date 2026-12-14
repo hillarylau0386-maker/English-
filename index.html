@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>車隊營運英文跟讀練習</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#020617;color:#f8fafc;font-family:Arial,"Noto Sans HK",sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{font-size:23px;margin:10px 0 5px}
+p{color:#94a3b8;font-size:13px;line-height:1.6}
+.card{background:#0f172a;border:1px solid #334155;border-radius:18px;padding:17px;margin:13px 0}
+button,select,input{font-size:16px;border-radius:12px;padding:12px;border:0}
+button{background:#334155;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+select,input{background:#020617;color:white;border:1px solid #475569;min-width:0}
+select{width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.row select{flex:1}
+.blue{background:#38bdf8;color:#082f49}
+.green{background:#34d399;color:#052e25}
+.red{background:#fb7185;color:#450a0a}
+.full{width:100%;padding:16px;margin-top:9px}
+.center{text-align:center}
+.word{font-size:43px;font-weight:900;margin:15px 0;overflow-wrap:anywhere}
+.meaning{font-size:19px;color:#fcd34d}
+.tag{color:#7dd3fc;font-size:13px}
+.hint{background:#020617;border-radius:12px;padding:12px;margin-top:12px;font-size:13px;line-height:1.6}
+audio{width:100%;margin-top:12px}
+a{color:#7dd3fc}
+small{color:#94a3b8}
+input{width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>🇺🇸 車隊營運英文</h1>
+<p>美式發音 · 錄音跟讀 · 自訂詞庫</p>
+
+<div class="card">
+<div class="row">
+<button onclick="move(-1)">◀</button>
+<select id="list" onchange="choose(this.value)"></select>
+<button onclick="move(1)">▶</button>
+</div>
+</div>
+
+<div class="card center">
+<div class="tag" id="category"></div>
+<div class="word" id="word"></div>
+<div class="meaning" id="meaning"></div>
+<div class="hint" id="hint"></div>
+</div>
+
+<div class="card">
+<button class="blue full" onclick="speak(0.85)">
+🔊 聽美式讀音
+</button>
+<button class="full" onclick="speak(0.65)">
+🐢 慢速發音
+</button>
+<p id="speechStatus">使用 en-US 美式語音</p>
+</div>
+
+<div class="card">
+<button id="recordBtn" class="green full" onclick="toggleRecord()">
+🎙️ 開始錄音
+</button>
+<p id="status">按一下錄音，再按一次停止。</p>
+<audio id="player" controls></audio>
+</div>
+
+<div class="card">
+<h3>➕ 新增英文單字</h3>
+<input id="newWord" placeholder="英文單字">
+<br><br>
+<input id="newMeaning" placeholder="中文意思">
+<button class="blue full" onclick="addWord()">加入詞庫</button>
+</div>
+
+<div class="card">
+<h3>📚 學習進度</h3>
+<p id="progress"></p>
+<button onclick="resetWords()">重設預設詞庫</button>
+</div>
+
+<p>
+注意：錄音需要 HTTPS 網站及咪高峰權限。
+自訂詞庫只儲存於目前瀏覽器。
+</p>
+</main>
+
+<script>
+const raw = {
+"車隊調度": [
+["schedule","時間表／更表"],
+["report","報告／匯報"],
+["delay","延誤"],
+["ready","準備好"],
+["fleet","車隊"],
+["vehicle","車輛"],
+["truck","貨車"],
+["driver","司機"],
+["route","路線"],
+["trip","車程／趟次"],
+["shift","更次"],
+["roster","值班表"],
+["assignment","工作分配"],
+["pickup","收集／接載"],
+["delivery","運送"],
+["arrival","到達"],
+["departure","離開／出發"],
+["traffic","交通"],
+["overtime","超時工作"]
+],
+"維修保養": [
+["maintenance","維修保養"],
+["repair","維修"],
+["inspection","檢查"],
+["breakdown","故障"],
+["garage","車房"],
+["quotation","報價單"],
+["invoice","發票"],
+["spare","備用的"],
+["tyre","輪胎"],
+["brake","煞車"],
+["engine","引擎"],
+["battery","電池"],
+["mileage","行車里數"],
+["downtime","停用時間"],
+["replacement","更換"]
+],
+"廢物收集": [
+["waste","廢物"],
+["recycling","回收"],
+["recyclable","可回收物"],
+["collection","收集"],
+["disposal","棄置／處置"],
+["landfill","堆填區"],
+["weighbridge","地磅"],
+["weight","重量"],
+["net","淨額／淨重"],
+["tonnage","噸數"],
+["container","容器／貨櫃"],
+["compactor","壓縮機"],
+["contamination","雜質污染"],
+["food","食物"],
+["receipt","收據"],
+["bin","垃圾桶／收集箱"]
+],
+"安全與事故": [
+["safety","安全"],
+["hazard","危害"],
+["incident","事件"],
+["accident","意外"],
+["injury","受傷"],
+["damage","損壞"],
+["emergency","緊急情況"],
+["compliance","合規"],
+["permit","許可證"],
+["training","培訓"]
+],
+"營運行政": [
+["purchase","採購"],
+["order","訂單"],
+["approval","審批"],
+["entitlement","應得權益／配額"],
+["statement","月結單"],
+["reconciliation","核對／對帳"],
+["deadline","截止日期"],
+["followup","跟進"],
+["summary","摘要"],
+["audit","審核"],
+["stock","存貨"],
+["dispatch","調派"],
+["form","表格"],
+["total","總數"],
+["cost","成本"],
+["log","紀錄"]
+]
+};
+
+const defaults = [];
+Object.entries(raw).forEach(([category,items])=>{
+ items.forEach(([word,meaning])=>{
+  defaults.push({word,meaning,category});
+ });
+});
+
+const KEY="fleetEnglishPracticeV4";
+let words=defaults.map(x=>({...x}));
+let index=0;
+let recorder=null;
+let stream=null;
+let chunks=[];
+let audioURL=null;
+let starting=false;
+
+try{
+ const saved=JSON.parse(localStorage.getItem(KEY));
+ if(Array.isArray(saved)&&saved.length){
+  const valid=saved.filter(x=>
+   x&&typeof x.word==="string"&&
+   typeof x.meaning==="string"&&
+   typeof x.category==="string"
+  );
+  if(valid.length)words=valid;
+ }
+}catch(e){}
+
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(words));
+ }catch(e){}
+}
+
+function current(){
+ return words[index];
+}
+
+function render(){
+ const list=document.getElementById("list");
+ list.innerHTML="";
+ words.forEach((w,i)=>{
+  const option=document.createElement("option");
+  option.value=i;
+  option.textContent=w.word+" - "+w.meaning;
+  list.appendChild(option);
+ });
+ list.value=index;
+ const w=current();
+ document.getElementById("word").textContent=w.word;
+ document.getElementById("meaning").textContent=w.meaning;
+ document.getElementById("category").textContent=w.category;
+ document.getElementById("hint").textContent=
+ "先聽美式讀音，留意重音、母音及尾音，再跟讀。";
+ document.getElementById("progress").textContent=
+ "詞庫共有 "+words.length+" 個單字，目前第 "+(index+1)+" 個。";
+}
+
+function choose(value){
+ if(recorder&&recorder.state==="recording"){
+  alert("請先停止錄音");
+  render();
+  return;
+ }
+ index=Number(value);
+ speechSynthesis.cancel();
+ render();
+}
+
+function move(step){
+ if(recorder&&recorder.state==="recording"){
+  alert("請先停止錄音");
+  return;
+ }
+ index=(index+step+words.length)%words.length;
+ speechSynthesis.cancel();
+ render();
+}
+
+function speak(rate){
+ if(!("speechSynthesis" in window)){
+  alert("此瀏覽器不支援語音朗讀");
+  return;
+ }
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(current().word);
+ u.lang="en-US";
+ u.rate=rate;
+ const voices=speechSynthesis.getVoices();
+ const voice=voices.find(v=>v.lang.toLowerCase()==="en-us");
+ if(voice)u.voice=voice;
+ u.onerror=()=>{
+  document.getElementById("speechStatus").textContent=
+  "朗讀失敗，請檢查 Chrome 語音設定";
+ };
+ speechSynthesis.speak(u);
+}
+
+async function toggleRecord(){
+ const btn=document.getElementById("recordBtn");
+ const status=document.getElementById("status");
+
+ if(recorder&&recorder.state==="recording"){
+  recorder.stop();
+  btn.textContent="🎙️ 開始錄音";
+  btn.className="green full";
+  status.textContent="正在處理錄音...";
+  return;
+ }
+
+ if(starting)return;
+
+ if(!window.isSecureContext){
+  status.textContent="請使用 HTTPS 網站開啟工具。";
+  return;
+ }
+
+ if(!navigator.mediaDevices?.getUserMedia||
+    typeof MediaRecorder==="undefined"){
+  status.textContent="目前瀏覽器不支援錄音。";
+  return;
+ }
+
+ starting=true;
+ btn.disabled=true;
+
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({
+   audio:true
+  });
+
+  const types=[
+   "audio/webm;codecs=opus",
+   "audio/webm",
+   "audio/mp4"
+  ];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
+  recorder=new MediaRecorder(
+   stream,mime?{mimeType:mime}:{}
+  );
+
+  chunks=[];
+  const recordingWord=current().word;
+
+  recorder.ondataavailable=e=>{
+   if(e.data.size>0)chunks.push(e.data);
+  };
+
+  recorder.onstop=()=>{
+   if(chunks.length){
+    if(audioURL)URL.revokeObjectURL(audioURL);
+    const blob=new Blob(chunks,{
+     type:recorder.mimeType||"audio/webm"
+    });
+    audioURL=URL.createObjectURL(blob);
+    const player=document.getElementById("player");
+    player.src=audioURL;
+    player.load();
+    status.textContent=
+     "已錄好 "+recordingWord+"，按 ▶️ 重播。";
+   }else{
+    status.textContent="沒有收到錄音資料，請再試。";
+   }
+   stream.getTracks().forEach(t=>t.stop());
+   stream=null;
+   recorder=null;
+  };
+
+  recorder.start();
+  btn.textContent="⏹️ 停止錄音";
+  btn.className="red full";
+  status.textContent="正在錄音："+recordingWord;
+
+ }catch(e){
+  status.textContent=
+   "錄音失敗："+e.name+
+   "。請檢查 Chrome 咪高峰權限。";
+  if(stream){
+   stream.getTracks().forEach(t=>t.stop());
+   stream=null;
+  }
+ }finally{
+  starting=false;
+  btn.disabled=false;
+ }
+}
+
+function addWord(){
+ const word=document.getElementById("newWord")
+  .value.trim().toLowerCase();
+ const meaning=document.getElementById("newMeaning")
+  .value.trim();
+
+ if(!/^[a-z][a-z'-]{0,59}$/.test(word)){
+  alert("請輸入有效英文單字");
+  return;
+ }
+ if(!meaning){
+  alert("請輸入中文意思");
+  return;
+ }
+
+ const found=words.findIndex(w=>w.word===word);
+ if(found>=0){
+  index=found;
+  alert("單字已存在");
+ }else{
+  words.push({word,meaning,category:"自訂單字"});
+  index=words.length-1;
+  save();
+ }
+
+ document.getElementById("newWord").value="";
+ document.getElementById("newMeaning").value="";
+ render();
+}
+
+function resetWords(){
+ if(!confirm("確定重設詞庫？自訂單字將被刪除。"))return;
+ words=defaults.map(x=>({...x}));
+ index=0;
+ save();
+ render();
+}
+
+render();
+</script>
+</body>
+</html>
